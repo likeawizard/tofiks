@@ -68,7 +68,7 @@ func (c *IsReady) Exec(_ *search.Engine) bool {
 
 func (c *UCI) Exec(_ *search.Engine) bool {
 	availOpts := []Opt{&Ponder{}, &Hash{}, &Clear{}, &MoveOverhead{}, &OwnBook{}}
-	fmt.Println("id name Tofiks v1.6.0")
+	fmt.Println("id name Tofiks v1.6.1")
 	fmt.Println("id author Arturs Priede")
 	for _, opt := range availOpts {
 		opt.Info()
