@@ -85,8 +85,8 @@ func (c *SetOption) Exec(e *search.Engine) bool {
 func (c *NewGame) Exec(e *search.Engine) bool {
 	e.TTable.Clear()
 	e.Eval.PawnTable.Clear()
-	e.KillerMoves = [100][2]board.Move{}
-	e.Plys = [512]uint64{}
+	clear(e.KillerMoves[:])
+	clear(e.CounterMoves[:])
 	e.History = search.HistoryHeuristic{}
 	return true
 }

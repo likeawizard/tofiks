@@ -116,9 +116,9 @@ func (c *Clock) NewTimeControl(fmCounter int, side int8) *TimeControl {
 		base = time.Millisecond
 	}
 	if c.Movetime > 0 {
-		// Movetime mode: hard deadline only, no iteration prediction,
-		// independent of wtime/btime.
-		tc.hardLimit = 2 * base
+		// Movetime mode: hard deadline at the requested time, no iteration
+		// prediction, independent of wtime/btime.
+		tc.hardLimit = base
 	} else {
 		tc.budget = base
 		tc.maxBudget = c.hardLimitFor(side, base)
