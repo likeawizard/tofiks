@@ -47,8 +47,7 @@ func main() {
 	e := search.NewEngine()
 
 	input := bufio.NewScanner(os.Stdin)
-	for {
-		input.Scan()
+	for input.Scan() {
 		if cmd := uci.ParseUCI(input.Text()); cmd != nil && uci.Dispatch(e, cmd) {
 			return
 		}

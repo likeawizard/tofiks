@@ -120,6 +120,18 @@ func TestGetMovetimeHonoursMovestogo(t *testing.T) {
 	}
 }
 
+// TestNewTimeControlMovetimeIsHardCap checks that go movetime N searches for
+// N ms (minus overhead) and not twice that: the 2x hard limit of the clock
+// modes used to leak into movetime mode.
+func TestNewTimeControlMovetimeIsHardCap(t *testing.T) {
+	c := &Clock{Movetime: 500}
+	tc := c.NewTimeControl(1, board.White)
+	defer tc.Stop()
+	if tc.hardLimit != 500*time.Millisecond {
+		t.Fatalf("hardLimit = %v, want 500ms", tc.hardLimit)
+	}
+}
+
 // TestPonderHitBudgetFromOwnClock guards against the lichess time forfeits:
 // after a ponderhit the remaining think time must derive from the pondering
 // side's own clock (20s here), never from the opponent's (600s).

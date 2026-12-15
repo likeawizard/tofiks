@@ -46,8 +46,8 @@ func (e *Engine) PVS(pvOrder []board.Move, line *[]board.Move, depth, ply int, a
 		}
 	}
 
-	// If search depth is reached and not in check enter Qsearch
-	if depth <= 0 {
+	// Qsearch once the depth is spent, or at the end of the per-ply tables.
+	if depth <= 0 || ply >= maxPly {
 		return e.Quiescence(ply, alpha, beta, side)
 	}
 

@@ -47,28 +47,32 @@ const (
 
 type HistoryHeuristic [2][64][64]int
 
+// maxPly bounds the search ply. The per-ply tables are sized by it and PVS
+// drops into quiescence once it is reached, so a long extension chain can
+// never index past them.
+const maxPly = 100
+
 // Engine is the stateful search controller. It owns the board, transposition
 // table, history/killer/counter tables, time control, and a reference to the
 // evaluation state. Created once per UCI session and reused across searches.
 type Engine struct {
-	MoveOrder    MoveOrderStats
-	Stability    Stability
-	Prune        PruneStats
 	Board        *board.Board
 	TTable       *TTable
 	Eval         *eval.Eval
 	TC           *TimeControl
+	Plys         []uint64
+	MoveOrder    MoveOrderStats
+	Stability    Stability
+	Prune        PruneStats
 	Stats        Stats
 	History      HistoryHeuristic
-	Plys         [512]uint64
 	Clock        Clock
 	WG           sync.WaitGroup
-	Ply          int
 	CounterMoves [64][64]board.Move
-	KillerMoves  [100][2]board.Move
-	PrevMove     [100]board.Move
-	ExcludedMove [100]board.Move
-	StaticEvals  [100]int16
+	KillerMoves  [maxPly][2]board.Move
+	PrevMove     [maxPly]board.Move
+	ExcludedMove [maxPly]board.Move
+	StaticEvals  [maxPly]int16
 	MateFound    bool
 	OwnBook      bool
 	Ponder       bool
@@ -91,6 +95,7 @@ func NewEngine() *Engine {
 		TTable: NewTTable(64),
 		Eval:   eval.New(),
 		TC:     &TimeControl{},
+		Plys:   make([]uint64, 0, 512),
 	}
 }
 
@@ -146,24 +151,23 @@ func (e *Engine) AgeHistory() {
 	}
 }
 
+// AddPly appends the current position to the game-plus-search history.
 func (e *Engine) AddPly() {
-	e.Plys[e.Ply] = e.Board.Hash
-	e.Ply++
+	e.Plys = append(e.Plys, e.Board.Hash)
 }
 
 func (e *Engine) RemovePly() {
-	e.Ply--
+	e.Plys = e.Plys[:len(e.Plys)-1]
 }
 
 // IsDrawByRepetition checks if the current position has been seen before.
 func (e *Engine) IsDrawByRepetition() bool {
-	// e.Ply is the index the next move should be stored at
-	// Ply - 1 is the current position
-	// So start checking at Ply - 3 skipping opponent's move
-	// history depth: the halfmove counter is reset on pawn moves and captures and increased otherwise
-	// no equal position can be found beyond this point.
-	historyDepth := max(0, e.Ply-2-int(e.Board.HalfMoveCounter))
-	for ply := e.Ply - 3; ply >= historyDepth; ply -= 2 {
+	// The last entry is the current position, so start at the position two
+	// plies back, skipping the opponent's moves. The halfmove counter is reset
+	// on pawn moves and captures: no equal position can exist beyond it.
+	n := len(e.Plys)
+	historyDepth := max(0, n-2-int(e.Board.HalfMoveCounter))
+	for ply := n - 3; ply >= historyDepth; ply -= 2 {
 		if e.Board.Hash == e.Plys[ply] {
 			return true
 		}
@@ -229,7 +233,7 @@ func (e *Engine) MvvLva(move board.Move) int {
 // PlayMovesUCI plays a list of moves in UCI format and updates game history.
 func (e *Engine) PlayMovesUCI(uciMoves string) bool {
 	moveSlice := strings.Fields(uciMoves)
-	e.Ply = 0
+	e.Plys = e.Plys[:0]
 
 	for _, uciMove := range moveSlice {
 		_, ok := e.Board.MoveUCI(uciMove)
